@@ -35,7 +35,8 @@ function rhm_customizer_fields(): array {
  * Thêm setting + control cho danh sách field. Control 'image' = chọn ảnh từ thư viện (lưu ID).
  * Phần tử thứ 4 (tùy chọn): 'default' → giá trị mặc định của setting; các khóa khác (vd 'choices') → control.
  *
- * @param array<string, array{0:string, 1:string, 2:callable-string, 3?:array}> $fields id => [nhãn, 'text'|'textarea'|'url'|'email'|'number'|'checkbox'|'select'|'dropdown-pages'|'image'|'rhm-icon', sanitize, extra].
+ * @param array<string, array{0:string, 1:string, 2:callable-string, 3?:array}> $fields id => [nhãn, 'text'|'textarea'|'url'|'email'|'number'|'checkbox'|'select'|'dropdown-pages'|'image'|'color'|'rhm-icon', sanitize, extra].
+ *                                                                              'color' = ô chọn màu của WP (sanitize: sanitize_hex_color).
  */
 function rhm_customize_fields( WP_Customize_Manager $wp_customize, string $section, array $fields ): void {
 	foreach ( $fields as $id => $field ) {
@@ -59,6 +60,8 @@ function rhm_customize_fields( WP_Customize_Manager $wp_customize, string $secti
 
 		if ( 'image' === $type ) {
 			$wp_customize->add_control( new WP_Customize_Media_Control( $wp_customize, $id, $args + array( 'mime_type' => 'image' ) ) );
+		} elseif ( 'color' === $type ) {
+			$wp_customize->add_control( new WP_Customize_Color_Control( $wp_customize, $id, $args ) );
 		} elseif ( 'rhm-icon' === $type ) {
 			// Chọn icon từ thư viện assets/icons/<icon_set>/ (extra: 'icon_set').
 			require_once RHM_THEME_DIR . '/inc/class-rhm-customize-icon-control.php';
@@ -234,7 +237,8 @@ function rhm_customize_certificates( WP_Customize_Manager $wp_customize ): void 
 		$wp_customize,
 		'rhm_certificates',
 		array(
-			'rhm_cert_title' => array( __( 'Tiêu đề', 'themeranghammatsgcantho' ), 'text', 'sanitize_text_field', array( 'default' => rhm_certificates_default_title() ) ),
+			'rhm_cert_title'       => array( __( 'Tiêu đề', 'themeranghammatsgcantho' ), 'text', 'sanitize_text_field', array( 'default' => rhm_certificates_default_title() ) ),
+			'rhm_cert_title_color' => array( __( 'Màu tiêu đề', 'themeranghammatsgcantho' ), 'color', 'sanitize_hex_color', array( 'description' => __( 'Để trống = màu xanh chính của website.', 'themeranghammatsgcantho' ) ) ),
 		)
 	);
 

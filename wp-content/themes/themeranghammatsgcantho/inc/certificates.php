@@ -24,6 +24,13 @@ function rhm_certificates_default_title(): string {
 }
 
 /**
+ * Màu tiêu đề section (hex) chọn ở Tùy biến; '' = màu xanh chính (class text-primary).
+ */
+function rhm_certificates_title_color(): string {
+	return (string) sanitize_hex_color( (string) get_theme_mod( 'rhm_cert_title_color', '' ) );
+}
+
+/**
  * Chứng nhận hợp lệ (có ảnh) theo thứ tự trong Customizer. alt: tên nhập tay → alt của ảnh → tiêu đề ảnh.
  *
  * @return array<int, array{image:int, alt:string}>
