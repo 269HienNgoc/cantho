@@ -19,6 +19,7 @@ $rhm_sections = array(
 	'before-after',
 	'news',
 	'branches',
+	'certificates',
 );
 
 foreach ( $rhm_sections as $rhm_section ) {
