@@ -272,6 +272,60 @@ function rhm_get_picture( int $id, array $widths, array $attrs = array() ): stri
 }
 
 /**
+ * Logo trắng (Tùy biến → Nhận diện trang web → "Logo trắng", theme mod rhm_logo_white) hiển thị theo CHIỀU CAO cố định.
+ * Ảnh raster: độ rộng mỗi khoảng = chiều cao × tỉ lệ file → rhm_get_picture() (srcset 1x/2x, width/height đúng tỉ lệ → CLS 0).
+ * SVG (không có metadata): tỉ lệ đọc từ viewBox / width-height của file; không đọc được → không in.
+ * Lazy (dùng ở dải cuối trang). '' khi chưa có logo.
+ *
+ * @param array<string, int> $heights media query => chiều cao CSS (px), media lớn trước; khóa '' bắt buộc. Phải khớp class h-* của $class.
+ */
+function rhm_white_logo_html( array $heights, string $class ): string {
+	$id = absint( get_theme_mod( 'rhm_logo_white', 0 ) );
+	if ( ! $id || ! isset( $heights[''] ) ) {
+		return '';
+	}
+
+	$attrs = array(
+		'class'    => $class,
+		'alt'      => get_bloginfo( 'name' ),
+		'loading'  => 'lazy',
+		'decoding' => 'async',
+	);
+
+	$meta = wp_get_attachment_metadata( $id );
+	if ( ! empty( $meta['width'] ) && ! empty( $meta['height'] ) ) {
+		$ratio  = $meta['width'] / $meta['height'];
+		$widths = array_map( static fn( int $height ): int => (int) round( $height * $ratio ), $heights );
+		return rhm_get_picture( $id, $widths, $attrs );
+	}
+
+	// SVG: lấy tỉ lệ từ chính file.
+	$file = (string) get_attached_file( $id );
+	if ( 'image/svg+xml' !== get_post_mime_type( $id ) || ! is_readable( $file ) ) {
+		return '';
+	}
+	$svg   = (string) file_get_contents( $file, false, null, 0, 4096 ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents -- file cục bộ.
+	$ratio = 0.0;
+	if ( preg_match( '/viewBox=["\']\s*[-\d.]+[\s,]+[-\d.]+[\s,]+([\d.]+)[\s,]+([\d.]+)/i', $svg, $m ) && (float) $m[2] > 0 ) {
+		$ratio = (float) $m[1] / (float) $m[2];
+	} elseif ( preg_match( '/<svg[^>]*\swidth=["\']([\d.]+)[^>]*\sheight=["\']([\d.]+)/i', $svg, $m ) && (float) $m[2] > 0 ) {
+		$ratio = (float) $m[1] / (float) $m[2];
+	}
+	if ( $ratio <= 0 ) {
+		return '';
+	}
+
+	$height = $heights[''];
+	return '<img' . rhm_html_attrs(
+		array(
+			'src'    => (string) wp_get_attachment_url( $id ),
+			'width'  => (int) round( $height * $ratio ),
+			'height' => $height,
+		) + $attrs
+	) . '>';
+}
+
+/**
  * Thuộc tính WebMCP (công cụ cho agent AI) của form tìm kiếm: CHỈ form tìm kiếm in ra đầu tiên của trang nhận
  * toolname="search_site" (header + ngăn kéo mobile cùng có form → toolname phải duy nhất trên trang). Form sau trả ''.
  * Đã escape, in thẳng vào thẻ <form>.

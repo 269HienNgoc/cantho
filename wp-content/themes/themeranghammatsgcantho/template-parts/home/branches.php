@@ -6,9 +6,10 @@
  * - Thẻ lớn ("nổi bật"): chi nhánh được tích "Ghim". Không ghim chi nhánh nào → có 1–2 chi nhánh thì cả hai là thẻ lớn,
  *   từ 3 chi nhánh trở lên thì tất cả vào slider.
  *   Số thẻ lớn: 1 → thẻ ngang từ 1024px (ảnh 7/12 trái, thông tin phải); 2 → 2 cột từ 768px; ≥ 3 → 2 cột từ 768px, 3 cột từ 1024px.
- *   Thẻ: ảnh 16:10 + nhãn số "01 Chi nhánh" → vạch gradient → tên H3 cỡ lớn → Địa chỉ / Hotline (icon tròn + nhãn) →
+ *   Thẻ: ảnh 16:10 + viên "01 <nhãn>" (nhãn = ô "Nhãn" của mục, trống = "Chi nhánh {số}"; số = thứ tự trong danh sách
+ *   Tùy biến, rhm_home_branch_entries()) → vạch gradient → tên H3 cỡ lớn → Địa chỉ / Hotline (icon tròn + nhãn) →
  *   nút "Gọi ngay" (có hotline) + "Chỉ đường" (có link bản đồ).
- * - Slider: các chi nhánh còn lại. Thẻ phẳng: ảnh 4:3 → tên H3 → địa chỉ → hotline (tel:) → link "Chỉ đường" (URL Google Maps
+ * - Slider: các chi nhánh còn lại. Thẻ phẳng: ảnh 4:3 → dòng nhãn nhỏ → tên H3 → địa chỉ → hotline (tel:) → link "Chỉ đường" (URL Google Maps
  *   của chi nhánh, trống thì không in). Hook JS: .js-carousel > .swiper, .carousel-prev / .carousel-next (Swiper, slidesPerView
  *   'auto', độ rộng slide bằng utility → CLS 0). 640 / 768 / 1024px: 2 / 3 / 4 thẻ; mobile hé thẻ kế (80%).
  *   Có thẻ lớn phía trên → nút ‹ › nằm ở hàng "Các chi nhánh khác" ngay trên slider; không có → ở hàng tiêu đề section.
@@ -131,8 +132,8 @@ $rhm_nav_in_head = ! $rhm_featured && $rhm_slider_count > 1;
 							?>
 							<span class="absolute inset-x-0 bottom-0 h-1/3 bg-linear-to-t from-deep/60 to-transparent" aria-hidden="true"></span>
 							<span class="absolute top-4 left-4 inline-flex items-center gap-2 rounded-full bg-white/95 py-1.5 pr-4 pl-1.5 text-sm font-bold text-primary shadow-soft">
-								<span class="flex size-7 items-center justify-center rounded-full bg-primary text-xs text-white tabular-nums" aria-hidden="true"><?php echo esc_html( str_pad( (string) ( $rhm_index + 1 ), 2, '0', STR_PAD_LEFT ) ); ?></span>
-								<?php esc_html_e( 'Chi nhánh', 'themeranghammatsgcantho' ); ?>
+								<span class="flex size-7 items-center justify-center rounded-full bg-primary text-xs text-white tabular-nums" aria-hidden="true"><?php echo esc_html( str_pad( (string) $rhm_item['number'], 2, '0', STR_PAD_LEFT ) ); ?></span>
+								<?php echo esc_html( $rhm_item['label'] ); ?>
 							</span>
 						</div>
 
@@ -226,6 +227,7 @@ $rhm_nav_in_head = ! $rhm_featured && $rhm_slider_count > 1;
 									?>
 								</div>
 								<div class="flex flex-1 flex-col px-2 pt-4 wrap-anywhere">
+									<p class="mb-1 text-sm font-bold text-primary"><?php echo esc_html( $rhm_item['label'] ); ?></p>
 									<h3 class="c-h3"><?php echo esc_html( $rhm_item['name'] ); ?></h3>
 									<p class="mt-2 text-base leading-relaxed">
 										<span class="sr-only"><?php esc_html_e( 'Địa chỉ:', 'themeranghammatsgcantho' ); ?> </span><?php echo nl2br( esc_html( $rhm_item['address'] ), false ); ?>

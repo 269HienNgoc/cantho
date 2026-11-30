@@ -140,18 +140,20 @@ function rhm_get_footer_contacts(): array {
  * đúng thứ tự đã sắp, tối đa RHM_FOOTER_PINNED_MAX. Khác section trang chủ: KHÔNG cần ảnh đại diện, chỉ cần địa chỉ.
  * Chưa ghim chi nhánh nào → mảng rỗng (địa chỉ "Thông tin phòng khám" đã in dưới logo, rhm_get_footer_clinic_info()).
  *
- * @return array<int, array{name:string, address:string, old_address:string, license:string, hotline:string, email:string, hours:string, map_url:string}> chưa escape.
+ * 'label' = nhãn của mục ("Chi nhánh {số}" khi để trống, cùng số với trang chủ — rhm_home_branch_entries()).
+ *
+ * @return array<int, array{label:string, name:string, address:string, old_address:string, license:string, hotline:string, email:string, hours:string, map_url:string}> chưa escape.
  */
 function rhm_get_footer_pinned_branches(): array {
 	$branches = array_column( rhm_get_branches(), null, 'id' );
 	$keys     = array( 'name', 'address', 'old_address', 'license', 'hotline', 'email', 'hours', 'map_url' );
 	$items    = array();
 
-	foreach ( rhm_get_list( 'rhm_home_branch_ids' ) as $item ) {
-		$id = absint( $item['branch'] ?? 0 );
-		if ( '1' !== ( $item['pinned'] ?? '' ) || isset( $items[ $id ] ) || '' === trim( (string) ( $branches[ $id ]['address'] ?? '' ) ) ) {
+	foreach ( rhm_home_branch_entries() as $id => $entry ) {
+		if ( ! $entry['pinned'] || '' === trim( (string) ( $branches[ $id ]['address'] ?? '' ) ) ) {
 			continue;
 		}
+		$items[ $id ]['label'] = $entry['label'];
 		foreach ( $keys as $key ) {
 			$items[ $id ][ $key ] = trim( (string) ( $branches[ $id ][ $key ] ?? '' ) );
 		}

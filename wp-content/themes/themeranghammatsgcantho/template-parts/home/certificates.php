@@ -5,7 +5,7 @@
  * Không có ảnh → không in.
  *
  * Bố cục (theo mẫu "Đối tác bảo hiểm"): tiêu đề H2 in hoa canh giữa + vạch ngắn bên dưới (vạch theo màu tiêu đề)
- * → hàng nút ‹ | slider logo | nút ›. Logo nhỏ gọn: không khung/viền, cao 64px (lg 80px), object-contain.
+ * → hàng nút ‹ | slider logo | nút ›. Logo không khung/viền, ô cao 72px (lg 88px), object-contain. Tiêu đề 20px (lg 24px).
  * Hook JS: .js-carousel > .swiper, .carousel-prev / .carousel-next (Swiper, slidesPerView 'auto', độ rộng slide bằng utility → CLS 0).
  * Số logo / khung: < 640px 2 | 640px 3 | 768px 4 | 1024px 5. carousel.js chỉ nạp khi ≥ 2 ảnh; ảnh lazy (section ở cuối trang).
  *
@@ -47,17 +47,17 @@ $rhm_nav_hidden = match ( true ) {
 	default          => '',
 };
 
-// Ảnh = slide − đệm 2 × 12px. Khung .swiper = khung nội dung (W) − 2 × (nút 40px + gap: 8px, lg 16px).
-// ≥ 1280px: (1248 − 112) / 5 − 24 = 203px. 1024–1279px: (100vw − 32 − 112) / 5 − 24 = 20vw − 53px.
-// 768–1023px: (100vw − 32 − 96) / 4 − 24 = 25vw − 56px. 640–767px: (100vw − 128) / 3 − 24 = 33.33vw − 67px. < 640px: 50vw − 88px.
-$rhm_sizes = '(min-width: 1280px) 203px, (min-width: 1024px) calc(20vw - 53px), (min-width: 768px) calc(25vw - 56px), (min-width: 640px) calc(33.33vw - 67px), calc(50vw - 88px)';
+// Ảnh = slide − đệm 2 × 8px. Khung .swiper = khung nội dung (W) − 2 × (nút 40px + gap: 8px, lg 16px).
+// ≥ 1280px: (1248 − 112) / 5 − 16 = 211px. 1024–1279px: (100vw − 32 − 112) / 5 − 16 = 20vw − 45px.
+// 768–1023px: (100vw − 32 − 96) / 4 − 16 = 25vw − 48px. 640–767px: (100vw − 128) / 3 − 16 = 33.33vw − 59px. < 640px: 50vw − 80px.
+$rhm_sizes = '(min-width: 1280px) 211px, (min-width: 1024px) calc(20vw - 45px), (min-width: 768px) calc(25vw - 48px), (min-width: 640px) calc(33.33vw - 59px), calc(50vw - 80px)';
 
 $rhm_nav_class = 'size-10 shrink-0 cursor-pointer items-center justify-center rounded-full bg-dark/10 text-dark transition-colors hover:bg-primary hover:text-white disabled:cursor-default disabled:opacity-40 disabled:hover:bg-dark/10 disabled:hover:text-dark flex ' . $rhm_nav_hidden;
 ?>
 <section id="<?php echo esc_attr( $rhm_id ); ?>" class="py-8 lg:py-10" aria-labelledby="<?php echo esc_attr( $rhm_title_id ); ?>">
 	<div class="site-container">
 		<div class="mb-6 text-center text-primary lg:mb-8"<?php echo '' !== $rhm_color ? ' style="color: ' . esc_attr( $rhm_color ) . '"' : ''; ?>>
-			<h2 id="<?php echo esc_attr( $rhm_title_id ); ?>" class="text-2xl leading-tight font-bold text-balance uppercase lg:text-[28px]"><?php echo esc_html( $rhm_title ); ?></h2>
+			<h2 id="<?php echo esc_attr( $rhm_title_id ); ?>" class="text-xl leading-tight font-bold text-balance uppercase lg:text-2xl"><?php echo esc_html( $rhm_title ); ?></h2>
 			<span class="mx-auto mt-3 block h-1 w-16 rounded-full bg-current" aria-hidden="true"></span>
 		</div>
 
@@ -71,8 +71,8 @@ $rhm_nav_class = 'size-10 shrink-0 cursor-pointer items-center justify-center ro
 			<div class="swiper min-w-0 flex-1">
 				<div class="swiper-wrapper items-center <?php echo esc_attr( $rhm_center ); ?>">
 					<?php foreach ( $rhm_items as $rhm_item ) : ?>
-						<div class="swiper-slide w-1/2 px-3 sm:w-1/3 md:w-1/4 lg:w-1/5">
-							<div class="flex h-16 items-center justify-center lg:h-20">
+						<div class="swiper-slide w-1/2 px-2 sm:w-1/3 md:w-1/4 lg:w-1/5">
+							<div class="flex h-18 items-center justify-center lg:h-22">
 								<?php
 								echo wp_get_attachment_image(
 									$rhm_item['image'],

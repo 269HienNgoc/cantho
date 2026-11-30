@@ -174,8 +174,15 @@ $rhm_grid = 'branches' === $rhm_middle
 					<?php foreach ( $rhm_pinned as $rhm_branch ) : ?>
 						<?php $rhm_phones = rhm_split_phones( $rhm_branch['hotline'] ); ?>
 						<li class="min-w-0">
-							<?php if ( $rhm_branch['name'] ) : ?>
-								<h3 class="mb-3 inline-block rounded-full bg-primary px-3.5 py-1 text-base leading-snug font-bold text-white uppercase"><?php echo esc_html( $rhm_branch['name'] ); ?></h3>
+							<?php
+							// Viên tiêu đề: "Nhãn - Tên chi nhánh" (nhãn mặc định "Chi nhánh {số}").
+							$rhm_branch_title = $rhm_branch['name']
+								/* translators: 1: nhãn chi nhánh (vd "Chi nhánh 1"), 2: tên chi nhánh. */
+								? sprintf( __( '%1$s - %2$s', 'themeranghammatsgcantho' ), $rhm_branch['label'], $rhm_branch['name'] )
+								: $rhm_branch['label'];
+							?>
+							<?php if ( $rhm_branch_title ) : ?>
+								<h3 class="mb-3 inline-block rounded-full bg-primary px-3.5 py-1 text-base leading-snug font-bold text-white uppercase"><?php echo esc_html( $rhm_branch_title ); ?></h3>
 							<?php endif; ?>
 							<?php // Cột 1 = icon, cột 2 = chữ; giờ làm việc không icon vẫn thẳng cột chữ (col-start-2). ?>
 							<div class="grid grid-cols-[1.125rem_minmax(0,1fr)] items-start gap-x-2.5 gap-y-2 text-base leading-relaxed">

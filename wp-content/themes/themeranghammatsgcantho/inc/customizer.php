@@ -17,7 +17,7 @@ defined( 'ABSPATH' ) || exit;
  */
 function rhm_customizer_fields(): array {
 	return array(
-		'rhm_hotline'         => array( __( 'Hotline', 'themeranghammatsgcantho' ), 'text', 'sanitize_text_field' ),
+		'rhm_hotline'        => array( __( 'Hotline', 'themeranghammatsgcantho' ), 'text', 'sanitize_text_field' ),
 		'rhm_hotline_note'    => array( __( 'Dòng phụ dưới hotline', 'themeranghammatsgcantho' ), 'text', 'sanitize_text_field' ),
 		'rhm_flag_vn_url'     => array( __( 'Link cờ Việt Nam (header)', 'themeranghammatsgcantho' ), 'url', 'esc_url_raw' ),
 		'rhm_flag_en_url'     => array( __( 'Link cờ Anh (header)', 'themeranghammatsgcantho' ), 'url', 'esc_url_raw' ),
@@ -99,6 +99,23 @@ function rhm_customize_register( WP_Customize_Manager $wp_customize ): void {
 	);
 
 	rhm_customize_fields( $wp_customize, 'rhm_clinic_info', rhm_customizer_fields() );
+
+	// Logo trắng: section core "Nhận diện trang web" (title_tagline), ngay dưới ô Logo (custom_logo, priority 8).
+	rhm_customize_fields(
+		$wp_customize,
+		'title_tagline',
+		array(
+			'rhm_logo_white' => array(
+				__( 'Logo trắng (trên nền tối)', 'themeranghammatsgcantho' ),
+				'image',
+				'absint',
+				array(
+					'description' => __( 'Hiện phía trên tiêu đề của dải đặt lịch (cuối trang chủ, bài viết). Dùng PNG/WebP nền trong suốt, logo ngang (~2,4:1), rộng ≥ 400px; SVG cũng được. Để trống = không hiện logo.', 'themeranghammatsgcantho' ),
+					'priority'    => 9,
+				),
+			),
+		)
+	);
 }
 add_action( 'customize_register', 'rhm_customize_register' );
 
