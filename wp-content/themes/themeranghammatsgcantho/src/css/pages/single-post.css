@@ -63,6 +63,125 @@
 }
 
 /*
+ * Tiêu đề trong nội dung BÀI VIẾT — đánh số + in đậm (2026-12-02, thay kiểu "Dải nền mềm" cùng ngày theo yêu cầu).
+ * Chỉ bài viết: ghi đè kiểu mặc định của components/_entry-content.css (trang thường, landing… giữ kiểu cũ). Đặt sau
+ * @import, cùng layer + cùng độ ưu tiên → thắng cả nhánh lg: cũ (thứ tự nguồn quyết định).
+ * - Số = CSS counter (không sửa nội dung): H2 "1.", H3 "2.1." theo H2 cha; H4–H6 không số. Chỉ đánh số tiêu đề là CON
+ *   TRỰC TIẾP của .entry-content (Classic Editor in ở cấp gốc) → tiêu đề trong khối lồng / shortcode không làm nhảy số.
+ *   H3 đứng trước H2 đầu tiên: không số. Bài không có H2: H3 đánh "1.", "2." (khớp mục lục, khi đó H3 là cấp 1).
+ * - ::before cũ (vạch dọc H2, chấm tròn H3 — absolute) được reset về chữ thường trong dòng.
+ * - Mục lục (inc/toc.php, <li data-level>) hiện cùng số — rule .rhm-toc ở cuối khối.
+ * - Tiêu đề đã gõ số tay ("1. …") sẽ bị trùng số.
+ */
+@layer components {
+	.entry-content {
+		counter-reset: rhm-h2 rhm-h3;
+	}
+
+	.entry-content :is(h2, h3, h4, h5, h6) {
+		@apply rounded-none border-0 bg-transparent pl-0 font-bold no-underline lg:pl-0;
+		width: auto;
+	}
+
+	.entry-content :is(h2, h3, h4, h5, h6)::before {
+		position: static;
+		display: inline;
+		inset: auto;
+		width: auto;
+		height: auto;
+		margin-right: 0.3em;
+		border: 0;
+		border-radius: 0;
+		background: none;
+		font-variant-numeric: tabular-nums;
+		content: none;
+	}
+
+	.entry-content h2 {
+		@apply mt-8 text-[1.375em] text-primary-dark lg:mt-10 lg:text-[1.625em];
+	}
+
+	.entry-content h3 {
+		@apply mt-6 text-[1.125em] text-primary lg:text-[1.375em];
+	}
+
+	.entry-content h4 {
+		@apply mt-5 pb-0 text-[1em] text-dark lg:text-[1.125em];
+	}
+
+	.entry-content h5 {
+		@apply mt-5 text-[0.875em] tracking-wider text-dark uppercase;
+	}
+
+	.entry-content h6 {
+		@apply mt-5 text-[0.9375em] text-muted;
+	}
+
+	.entry-content > h2 {
+		counter-increment: rhm-h2;
+		counter-reset: rhm-h3;
+	}
+
+	.entry-content > h2::before {
+		content: counter(rhm-h2) ".";
+	}
+
+	.entry-content > h2 ~ h3,
+	.entry-content:not(:has(> h2)) > h3 {
+		counter-increment: rhm-h3;
+	}
+
+	.entry-content > h2 ~ h3::before {
+		content: counter(rhm-h2) "." counter(rhm-h3) ".";
+	}
+
+	.entry-content:not(:has(> h2)) > h3::before {
+		content: counter(rhm-h3) ".";
+	}
+
+	/* Khoảng cách: tiêu đề ngay sau tiêu đề 12px; tiêu đề đầu nội dung không cách trên. */
+	.entry-content :is(h2, h3, h4, h5, h6) + :is(h3, h4, h5, h6) {
+		@apply mt-3;
+	}
+
+	.entry-content > :is(h2, h3, h4, h5, h6):first-child {
+		@apply mt-0;
+	}
+
+	/* Mục lục: cùng số với tiêu đề (đếm theo data-level = cấp thật của tiêu đề). */
+	.rhm-toc__list {
+		counter-reset: toc-h2 toc-h3;
+	}
+
+	.rhm-toc li[data-level="2"] {
+		counter-increment: toc-h2;
+		counter-reset: toc-h3;
+	}
+
+	.rhm-toc li[data-level="2"] li[data-level="3"],
+	.rhm-toc__list:not(:has(li[data-level="2"])) > li[data-level="3"] {
+		counter-increment: toc-h3;
+	}
+
+	.rhm-toc li[data-level="2"] > a::before {
+		content: counter(toc-h2) ".";
+	}
+
+	.rhm-toc li[data-level="2"] li[data-level="3"] > a::before {
+		content: counter(toc-h2) "." counter(toc-h3) ".";
+	}
+
+	.rhm-toc__list:not(:has(li[data-level="2"])) > li[data-level="3"] > a::before {
+		content: counter(toc-h3) ".";
+	}
+
+	.rhm-toc a::before {
+		margin-right: 0.3em;
+		font-variant-numeric: tabular-nums;
+	}
+}
+
+/*
  * Sao đánh giá (plugin kk-star-ratings) ở đầu bài: ẩn chữ "4.5/5 - (n bình chọn)" / "Rate this post" của plugin
  * (chỉ hiện ngôi sao). CSS plugin không nằm trong @layer → ghi đè NGOÀI layer. Ẩn bằng CSS (không gỡ khỏi HTML)
  * vì JS plugin in lại cả khối sau khi bấm sao. Cỡ sao giữ theo RHM_STAR_RATING_ATTS.

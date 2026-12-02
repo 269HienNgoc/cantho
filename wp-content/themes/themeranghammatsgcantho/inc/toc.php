@@ -136,7 +136,7 @@ function rhm_toc_list( array $headings ): string {
 				$html .= '</ol></li>';
 			}
 		}
-		$html .= '<li><a href="#' . esc_attr( $heading['id'] ) . '">' . esc_html( $heading['text'] ) . '</a>';
+		$html .= '<li data-level="' . (int) $heading['level'] . '"><a href="#' . esc_attr( $heading['id'] ) . '">' . esc_html( $heading['text'] ) . '</a>';
 	}
 
 	return $html . '</li>' . str_repeat( '</ol></li>', $depth - 1 ) . '</ol>';

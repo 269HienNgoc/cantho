@@ -61,6 +61,13 @@ final class RHM_Demo_Landing {
 		$list['landing-stack-1'] = array( 1600, 700, $photo( 'Khu đón tiếp', 'primary', 'teal' ) + array( 'caption' => 'Khu đón tiếp rộng rãi tại chi nhánh Quận 1, mở cửa từ 8:00 đến 20:00 mỗi ngày.' ) );
 		$list['landing-stack-2'] = array( 1600, 1000, $photo( 'Phòng phẫu thuật Implant', 'deep', 'primary' ) + array( 'caption' => "Phòng phẫu thuật Implant vô trùng một chiều.\nTrang bị đèn mổ, máy cấy ghép và hệ thống lọc khí HEPA." ) );
 		$list['landing-stack-3'] = array( 1600, 900, $photo( 'Phòng chỉnh nha', 'teal', 'deep' ) );
+		// Section "Ảnh trước – sau khách hàng": chân dung dọc 3:4 + ảnh trước / sau ngang 3:2.
+		foreach ( array( 'Cô Phương Nguyễn', 'Cô Xuân Lê', 'Chú Văn Huy' ) as $i => $name ) {
+			$n = $i + 1;
+			$list[ 'landing-ba-portrait-' . $n ] = array( 600, 800, array( 'style' => 'portrait', 'from' => $i % 2 ? 'teal' : 'mint', 'to' => 'primary', 'title' => $name, 'alt' => 'Khách hàng ' . $name ) );
+			$list[ 'landing-ba-before-' . $n ]   = array( 900, 600, array( 'style' => 'before', 'title' => 'Trước', 'alt' => 'Răng trước điều trị – ' . $name ) );
+			$list[ 'landing-ba-after-' . $n ]    = array( 900, 600, array( 'style' => 'after', 'title' => 'Sau', 'alt' => 'Răng sau điều trị – ' . $name ) );
+		}
 		// Section "Banner ảnh": desktop 1920 × 650, mobile 828 × 620 (đúng kích thước khuyến nghị của layout).
 		$banner                      = array( 'style' => 'banner', 'from' => 'primary', 'to' => 'deep', 'title' => 'Ưu đãi Implant tháng này', 'subtitle' => 'Giảm 30% chi phí trụ Implant · Dữ liệu mẫu', 'alt' => 'Ưu đãi giảm 30% chi phí trồng răng Implant' );
 		$list['landing-banner']        = array( 1920, 650, $banner );
@@ -71,6 +78,10 @@ final class RHM_Demo_Landing {
 		// Section "Nhóm ảnh 3 cột": ảnh 4:3, 3 ảnh / item.
 		foreach ( array( 'Ca Implant 1', 'Ca Implant 2', 'Ca Implant 3', 'Ca niềng răng 1', 'Ca niềng răng 2', 'Ca niềng răng 3' ) as $i => $title ) {
 			$list[ 'landing-group-' . ( $i + 1 ) ] = array( 1200, 900, $photo( $title, $i % 2 ? 'teal' : 'primary', 'deep' ) );
+		}
+		// Section "Chặng đường phát triển": ảnh 4:3 riêng, có chú thích (caption) để thấy chú thích dưới ảnh.
+		foreach ( array( 'Khai trương chi nhánh Quận 5', 'Khai trương chi nhánh Gò Vấp', 'Lễ nhận danh hiệu 2023', 'Ký kết chuyển giao công nghệ', 'Đạt chứng nhận ISO 9001', 'Đối tác Invisalign' ) as $i => $title ) {
+			$list[ 'landing-timeline-' . ( $i + 1 ) ] = array( 1200, 900, $photo( $title, $i % 2 ? 'teal' : 'primary', 'deep' ) + array( 'caption' => $title ) );
 		}
 		// Section "Ô ảnh slider + chữ": ảnh 4:3 (khung slider 4:3).
 		foreach ( array( 'X-quang Vatech', 'X-quang Vatech – mặt bên', 'Phòng chụp X-quang', 'Ghế nha khoa' ) as $i => $title ) {
@@ -99,6 +110,24 @@ final class RHM_Demo_Landing {
 	}
 
 	/** Slide section "Hệ thống phòng khám": [tiêu đề, chú thích]. */
+	/**
+	 * Dòng bảng giá Implant mẫu: [ tên, [ [ giá, giá gốc ] × 3 cột ] ] — ô [ '', '' ] = không có gói đó.
+	 *
+	 * @return array<int, array{0: string, 1: array<int, array{0: string, 1: string}>}>
+	 */
+	private static function price_rows(): array {
+		$none = array( '', '' );
+		return array(
+			array( 'Implant DIO (Hàn Quốc - Bảo hành 7 năm)', array( array( '15.000.000', '' ), array( '117.000.000', '130.000.000' ), array( '153.000.000', '170.000.000' ) ) ),
+			array( 'Implant Dentium (Hàn Quốc - Bảo hành 10 năm)', array( array( '20.000.000', '' ), $none, $none ) ),
+			array( 'Implant Dentium Superline (Mỹ - Bảo hành 15 năm)', array( array( '25.000.000', '' ), $none, $none ) ),
+			array( 'Implant MIS C1 (Đức/Israel - Bảo hành 20 năm)', array( array( '25.500.000', '30.000.000' ), array( '189.000.000', '210.000.000' ), array( '243.000.000', '270.000.000' ) ) ),
+			array( 'Implant ETK (Pháp - Bảo hành 20 năm)', array( array( '26.400.000', '33.000.000' ), $none, $none ) ),
+			array( 'Implant Nobel Biocare (Thụy Điển/Mỹ - Bảo hành 20 năm)', array( array( '29.750.000', '35.000.000' ), array( '225.000.000', '250.000.000' ), array( '288.000.000', '320.000.000' ) ) ),
+			array( 'Implant Straumann SLActive (Thụy Sĩ - Bảo hành 20 năm)', array( array( '37.800.000', '42.000.000' ), array( '252.000.000', '280.000.000' ), array( '306.000.000', '340.000.000' ) ) ),
+		);
+	}
+
 	private static function clinic_slides(): array {
 		return array(
 			array( 'Tổng thể mặt tiền', 'Ba chi nhánh nằm tại các tuyến đường lớn của TP.HCM, dễ tìm, có chỗ gửi xe rộng. Mặt tiền nhận diện thống nhất, lối vào bằng phẳng thuận tiện cho người cao tuổi và trẻ nhỏ.' ),
@@ -132,6 +161,8 @@ final class RHM_Demo_Landing {
 			),
 			array(
 				'acf_fc_layout' => 'highlights',
+				'title'         => '',
+				'description'   => '',
 				'items'         => array(
 					array( 'icon' => 'doi-ngu', 'label' => 'Đội ngũ bác sĩ giỏi' ),
 					array( 'icon' => 'rang', 'label' => 'Implant & chỉnh nha' ),
@@ -241,6 +272,9 @@ final class RHM_Demo_Landing {
 				'description'    => 'Đầu tư thiết bị chẩn đoán và điều trị thế hệ mới, giúp kết quả chính xác và nhẹ nhàng hơn.',
 				'columns'        => '2',
 				'image_position' => 'right',
+				'image_width'    => '60',
+				'slider'         => 0,
+				'alternate'      => 0,
 				'items'          => array(
 					array(
 						'images' => array( $img['landing-device-1'], $img['landing-device-2'], $img['landing-device-3'] ),
@@ -262,6 +296,7 @@ final class RHM_Demo_Landing {
 				'image'               => $img['landing-facility'],
 				'video'               => 'https://www.youtube.com/watch?v=dQw4w9WgXcQ',
 				'image_position'      => 'left',
+				'style'               => '',
 				'button_text'         => '',
 				'button_link'         => '',
 				'callout_icon'        => 'heo-dat',
@@ -285,11 +320,18 @@ final class RHM_Demo_Landing {
 				'acf_fc_layout' => 'timeline',
 				'eyebrow'       => 'Hành trình',
 				'title'         => 'Chặng đường phát triển',
+				'description'   => 'Hơn 15 năm đồng hành cùng nụ cười khách hàng, từ phòng khám nhỏ đến hệ thống nha khoa nhiều chi nhánh.',
+				// Mốc 0 / 2 / 3 ảnh (lưới) và 5 ảnh (slider) để xem đủ các dạng hiển thị; ảnh landing-timeline-* có chú thích.
 				'items'         => array(
-					array( 'year' => '2010', 'title' => 'Thành lập phòng khám', 'text' => 'Khởi đầu với 3 ghế nha và đội ngũ 5 bác sĩ tại TP.HCM.' ),
-					array( 'year' => '2015', 'title' => 'Mở rộng dịch vụ Implant', 'text' => 'Đầu tư CT Cone Beam, triển khai cấy ghép Implant và All-on-4.' ),
-					array( 'year' => '2020', 'title' => 'Mở chi nhánh miền Tây', 'text' => 'Có mặt tại Cần Thơ, Mỹ Tho và Rạch Giá.' ),
-					array( 'year' => '2025', 'title' => 'Invisalign Diamond Provider', 'text' => 'Đạt hạng Diamond trong hệ thống chỉnh nha Invisalign.' ),
+					array( 'year' => '2010', 'title' => 'Thành lập phòng khám', 'text' => 'Khởi đầu với 3 ghế nha và đội ngũ 5 bác sĩ tại TP.HCM.', 'images' => array() ),
+					array( 'year' => '2015 - 2019', 'title' => 'Mở rộng hệ thống', 'text' => 'Mở thêm 2 chi nhánh tại Quận 5 và Gò Vấp, đầu tư CT Cone Beam.', 'images' => array( $img['landing-timeline-1'], $img['landing-timeline-2'] ) ),
+					array(
+						'year'   => '2023',
+						'title'  => 'Nhiều thành tựu quan trọng',
+						'text'   => '<p>Không ngừng nâng chuẩn chuyên môn qua hợp tác với các tổ chức uy tín:</p><ul><li>Được vinh danh Top 10 Nha khoa uy tín Việt Nam 2023.</li><li>Nhận chuyển giao công nghệ trồng răng toàn hàm.</li><li>Đạt chứng nhận ISO 9001:2015 về quản lý chất lượng.</li></ul>',
+						'images' => array( $img['landing-timeline-3'], $img['landing-timeline-4'], $img['landing-timeline-5'] ),
+					),
+					array( 'year' => '2025', 'title' => 'Invisalign Diamond Provider', 'text' => 'Đạt hạng Diamond trong hệ thống chỉnh nha Invisalign.', 'images' => array( $img['landing-timeline-6'], $img['landing-group-1'], $img['landing-group-2'], $img['landing-group-3'], $img['landing-group-4'] ) ),
 				),
 			),
 			array(
@@ -316,6 +358,9 @@ final class RHM_Demo_Landing {
 					. '<h3>Hôm nay</h3>'
 					. '<p>Sau hơn 15 năm, phòng khám có 3 chi nhánh tại TP.HCM, hơn 30 bác sĩ chuyên khoa và đã đồng hành cùng hơn 100.000 khách hàng. Chúng tôi tiếp tục đầu tư công nghệ và đào tạo để mỗi lần điều trị đều an toàn, nhẹ nhàng và bền lâu.</p>',
 				'image'         => $img['landing-text-image'],
+				// Nút "Xem thêm": cắt giữa danh sách "Giá trị cốt lõi" (theme ≥ 1.4.29).
+				'readmore'       => true,
+				'readmore_chars' => 250,
 			),
 			array(
 				'acf_fc_layout' => 'image-stack',
@@ -409,6 +454,7 @@ final class RHM_Demo_Landing {
 					array_keys( self::clinic_slides() ),
 					self::clinic_slides()
 				),
+				'thumbs'        => 1,
 			),
 			array(
 				'acf_fc_layout' => 'doctors',
@@ -425,6 +471,85 @@ final class RHM_Demo_Landing {
 				'form_id'       => '', // Trống → form đặt lịch mặc định (theme mod rhm_booking_form_id).
 				'form_title'    => 'Để lại thông tin, chúng tôi gọi lại ngay',
 				'anchor'        => 'dang-ky', // Banner mẫu + nút đặt lịch trỏ #dang-ky.
+			),
+			// Ảnh trước – sau khách hàng: checklist + 3 khách (slider 2 thẻ / khung từ 768px).
+			array(
+				'acf_fc_layout' => 'before-after',
+				'title'         => 'Đối tượng nên trồng răng Implant',
+				'eyebrow'       => '',
+				'points'        => "Mất răng đơn lẻ\nMất nhiều răng\nMất nhiều răng liền kề\nMất răng toàn hàm\nMất răng lâu năm",
+				'points_icon'   => 'tich',
+				'items'         => array(
+					array(
+						'portrait' => $img['landing-ba-portrait-1'],
+						'before'   => $img['landing-ba-before-1'],
+						'after'    => $img['landing-ba-after-1'],
+						'name'     => 'Cô Phương Nguyễn',
+						'location' => 'TP Hồ Chí Minh',
+						'service'  => 'Trồng răng Implant All on 4 2 hàm',
+						'product'  => 'Implant Straumann Thụy Sĩ',
+					),
+					array(
+						'portrait' => $img['landing-ba-portrait-2'],
+						'before'   => $img['landing-ba-before-2'],
+						'after'    => $img['landing-ba-after-2'],
+						'name'     => 'Cô Xuân Lê',
+						'location' => 'TP Hồ Chí Minh',
+						'service'  => 'Trồng răng Implant đơn lẻ',
+						'product'  => 'Implant Straumann Thụy Sĩ',
+					),
+					array(
+						'portrait' => $img['landing-ba-portrait-3'],
+						'before'   => $img['landing-ba-before-3'],
+						'after'    => $img['landing-ba-after-3'],
+						'name'     => 'Chú Văn Huy',
+						'location' => 'Đồng Nai',
+						'service'  => 'Trồng răng Implant All on 6 hàm trên',
+						'product'  => 'Implant Nobel Biocare Thụy Điển',
+					),
+				),
+			),
+			// Bảng giá 5 cột (tên + 3 giá + nút) → mobile dạng thẻ; ô trống = dịch vụ không có gói đó.
+			array(
+				'acf_fc_layout' => 'price-table',
+				'title'         => 'Bảng giá trồng răng Implant',
+				'eyebrow'       => '',
+				'description'   => 'Giá đã bao gồm trụ, khớp nối và mão sứ. Chương trình ưu đãi áp dụng đến hết tháng.',
+				'first_column'  => 'Trụ Implant',
+				'columns'       => array(
+					array( 'title' => 'Trụ lẻ', 'note' => 'Đơn vị: VNĐ' ),
+					array( 'title' => 'Toàn hàm All On 4', 'note' => 'Đơn vị: VNĐ' ),
+					array( 'title' => 'Toàn hàm All On 6', 'note' => 'Đơn vị: VNĐ' ),
+				),
+				'rows'          => array_map(
+					static fn( array $r ): array => array(
+						'name'  => $r[0],
+						'cells' => array_map( static fn( array $c ): array => array( 'price' => $c[0], 'old_price' => $c[1] ), $r[1] ),
+					),
+					self::price_rows()
+				),
+				'button'        => true,
+				'button_text'   => 'Tư vấn',
+				'mobile_cards'  => true,
+				'note'          => '<p>* Giá có thể thay đổi tùy tình trạng xương hàm, bác sĩ sẽ báo giá chính xác sau khi thăm khám.</p>',
+			),
+			// Bảng giá 3 cột (tên + 1 giá + nút) → < 4 cột: luôn dạng bảng trên mobile.
+			array(
+				'acf_fc_layout' => 'price-table',
+				'title'         => 'Bảng giá dịch vụ tổng quát',
+				'eyebrow'       => '',
+				'description'   => '',
+				'first_column'  => 'Dịch vụ',
+				'columns'       => array( array( 'title' => 'Chi phí', 'note' => 'Đơn vị: VNĐ' ) ),
+				'rows'          => array(
+					array( 'name' => 'Khám và tư vấn', 'cells' => array( array( 'price' => 'Miễn phí', 'old_price' => '' ) ) ),
+					array( 'name' => 'Cạo vôi răng', 'cells' => array( array( 'price' => '300.000', 'old_price' => '' ) ) ),
+					array( 'name' => 'Tẩy trắng răng tại phòng khám', 'cells' => array( array( 'price' => '2.000.000', 'old_price' => '2.500.000' ) ) ),
+				),
+				'button'        => true,
+				'button_text'   => '',
+				'mobile_cards'  => true,
+				'note'          => '',
 			),
 			array(
 				'acf_fc_layout' => 'faq',
@@ -597,6 +722,16 @@ HTML;
 					$put( $name, (string) count( $value ), $prefix . $sub );
 					foreach ( array_values( $value ) as $j => $item ) {
 						foreach ( $item as $item_sub => $item_value ) {
+							// Repeater trong repeater (vd bảng giá: rows → cells): số dòng + field con cấp 2.
+							if ( is_array( $item_value ) && $item_value && is_array( reset( $item_value ) ) ) {
+								$put( "{$name}_{$j}_{$item_sub}", (string) count( $item_value ), $prefix . $sub . '_' . $item_sub );
+								foreach ( array_values( $item_value ) as $k => $child ) {
+									foreach ( $child as $child_sub => $child_value ) {
+										$put( "{$name}_{$j}_{$item_sub}_{$k}_{$child_sub}", $scalar( $child_value ), $prefix . $sub . '_' . $item_sub . '_' . $child_sub );
+									}
+								}
+								continue;
+							}
 							// Gallery trong repeater: mảng ID dạng chuỗi (rỗng → '').
 							$item_value = is_array( $item_value ) ? ( $item_value ? array_map( 'strval', $item_value ) : '' ) : $scalar( $item_value );
 							$put( "{$name}_{$j}_{$item_sub}", $item_value, $prefix . $sub . '_' . $item_sub );

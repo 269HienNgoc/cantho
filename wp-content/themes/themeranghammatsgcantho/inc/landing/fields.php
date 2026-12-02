@@ -263,9 +263,117 @@ function rhm_landing_add_title_color( string $prefix, array $fields, bool $h3 = 
 	return $fields;
 }
 
-/** Field chung cuối mọi layout: công tắc Hiện/Ẩn + neo (id) của section. */
+/**
+ * Nhóm chọn nền (accordion, đóng sẵn): kiểu nền (mặc định | màu đơn | gradient thẳng | gradient tròn), tối đa 3 màu
+ * (có độ trong suốt, gradient chia đều), góc (gradient thẳng), tâm X/Y + hình (gradient tròn) + 1 công tắc màu chữ.
+ * - Mặc định ($name 'bg'): "Nền section" — MỌI layout qua rhm_landing_common_fields(), công tắc "Chữ sáng" (bg_light_text).
+ * - Dùng lại cho phần tử khác với tên khác (vd bảng giá: 'head_bg' = nền hàng tiêu đề cột, $dark_text → công tắc "Chữ tối"
+ *   head_bg_dark_text vì nền mặc định là màu đậm).
+ * Field: <name>_type, _color_1..3, _angle, _shape, _pos_x, _pos_y, _light_text | _dark_text.
+ * Đọc: rhm_landing_background( $data, $name ) (inc/landing/landing.php); nền section in qua rhm_landing_apply_background().
+ */
+function rhm_landing_background_fields( string $prefix, string $name = 'bg', string $label = '', bool $dark_text = false ): array {
+	$label = '' !== $label ? $label : __( 'Nền section', 'themeranghammatsgcantho' );
+	$key  = static fn( string $name ): string => 'field_rhm_landing_' . $prefix . '_' . $name;
+	$when = static function ( array $types ) use ( $key, $name ): array {
+		return array_map( static fn( string $type ): array => array( array( 'field' => $key( $name . '_type' ), 'operator' => '==', 'value' => $type ) ), $types );
+	};
+	$any      = $when( array( 'solid', 'linear', 'radial' ) );
+	$gradient = $when( array( 'linear', 'radial' ) );
+
+	// 3 ô màu cùng 1 hàng; gradient luôn chia đều các màu (không cho chọn vị trí từng màu — người dùng muốn đơn giản).
+	$color = static fn( string $name, string $label, array $cond ): array => rhm_landing_field(
+		$prefix,
+		$name,
+		$label,
+		'color_picker',
+		array(
+			'wrapper'           => array( 'width' => 33 ),
+			'return_format'     => 'string',
+			'enable_opacity'    => 1,
+			'conditional_logic' => $cond,
+		)
+	);
+	$range = static fn( string $name, string $label, int $max, int $default, string $append, array $cond, int $width, string $help = '' ): array => rhm_landing_field(
+		$prefix,
+		$name,
+		$label,
+		'range',
+		array(
+			'wrapper'           => array( 'width' => $width ),
+			'min'               => 0,
+			'max'               => $max,
+			'step'              => 1,
+			'default_value'     => $default,
+			'append'            => $append,
+			'conditional_logic' => $cond,
+			'instructions'      => $help,
+		)
+	);
+
+	return array(
+		rhm_landing_field( $prefix, $name . '_accordion', $label, 'accordion', array( 'open' => 0, 'multi_expand' => 1 ) ),
+		rhm_landing_field(
+			$prefix,
+			$name . '_type',
+			__( 'Kiểu nền', 'themeranghammatsgcantho' ),
+			'button_group',
+			array(
+				'choices'       => array(
+					''       => __( 'Mặc định', 'themeranghammatsgcantho' ),
+					'solid'  => __( 'Màu đơn', 'themeranghammatsgcantho' ),
+					'linear' => __( 'Gradient thẳng', 'themeranghammatsgcantho' ),
+					'radial' => __( 'Gradient tròn', 'themeranghammatsgcantho' ),
+				),
+				'default_value' => '',
+				'allow_null'    => 0,
+				'wrapper'       => array( 'width' => 75 ),
+				'instructions'  => __( 'Màu có ô độ trong suốt. Gradient chia đều các màu.', 'themeranghammatsgcantho' ),
+			)
+		),
+		rhm_landing_field(
+			$prefix,
+			$name . ( $dark_text ? '_dark_text' : '_light_text' ),
+			$dark_text ? __( 'Chữ tối', 'themeranghammatsgcantho' ) : __( 'Chữ sáng', 'themeranghammatsgcantho' ),
+			'true_false',
+			array(
+				'ui'                => 1,
+				'ui_on_text'        => __( 'Bật', 'themeranghammatsgcantho' ),
+				'ui_off_text'       => __( 'Tắt', 'themeranghammatsgcantho' ),
+				'wrapper'           => array( 'width' => 25 ),
+				'conditional_logic' => $any,
+				'instructions'      => $dark_text ? __( 'Bật khi nền sáng (mặc định chữ trắng).', 'themeranghammatsgcantho' ) : __( 'Bật khi nền tối.', 'themeranghammatsgcantho' ),
+			)
+		),
+		$color( $name . '_color_1', __( 'Màu 1', 'themeranghammatsgcantho' ), $any ),
+		$color( $name . '_color_2', __( 'Màu 2', 'themeranghammatsgcantho' ), $gradient ),
+		$color( $name . '_color_3', __( 'Màu 3', 'themeranghammatsgcantho' ), $gradient ),
+		$range( $name . '_angle', __( 'Góc', 'themeranghammatsgcantho' ), 360, 180, '°', $when( array( 'linear' ) ), 100, __( '90° trái → phải, 180° trên → dưới, 135° chéo.', 'themeranghammatsgcantho' ) ),
+		rhm_landing_field(
+			$prefix,
+			$name . '_shape',
+			__( 'Hình', 'themeranghammatsgcantho' ),
+			'button_group',
+			array(
+				'choices'           => array(
+					'ellipse' => __( 'Elip', 'themeranghammatsgcantho' ),
+					'circle'  => __( 'Tròn', 'themeranghammatsgcantho' ),
+				),
+				'default_value'     => 'ellipse',
+				'wrapper'           => array( 'width' => 34 ),
+				'conditional_logic' => $when( array( 'radial' ) ),
+			)
+		),
+		$range( $name . '_pos_x', __( 'Tâm X (trái → phải)', 'themeranghammatsgcantho' ), 100, 50, '%', $when( array( 'radial' ) ), 33 ),
+		$range( $name . '_pos_y', __( 'Tâm Y (trên → dưới)', 'themeranghammatsgcantho' ), 100, 50, '%', $when( array( 'radial' ) ), 33 ),
+		rhm_landing_field( $prefix, $name . '_accordion_end', '', 'accordion', array( 'endpoint' => 1 ) ),
+	);
+}
+
+/** Field chung cuối mọi layout: nhóm "Nền section", công tắc Hiện/Ẩn + neo (id) của section. */
 function rhm_landing_common_fields( string $prefix ): array {
 	return array(
+		...rhm_landing_background_fields( $prefix ),
 		rhm_landing_field(
 			$prefix,
 			'show',
@@ -292,6 +400,22 @@ function rhm_landing_common_fields( string $prefix ): array {
 			)
 		),
 	);
+}
+
+/**
+ * Sắp layout theo nhãn A → Z (bảng chữ cái tiếng Việt: A Ă Â B C D Đ E Ê…) → menu "Thêm section" trong admin dễ tìm.
+ * Chỉ đổi thứ tự trong menu; dữ liệu section đã lưu (theo tên layout) không bị ảnh hưởng. Layout mới tự vào đúng chỗ.
+ * Server có intl → Collator vi_VN; không có → so sánh sau khi bỏ dấu (Đ ≈ D, Ă/Â ≈ A).
+ */
+function rhm_landing_sort_layouts( array $layouts ): array {
+	$collator = class_exists( 'Collator' ) ? new Collator( 'vi_VN' ) : null;
+	uasort(
+		$layouts,
+		static fn( array $a, array $b ): int => $collator
+			? (int) $collator->compare( $a['label'], $b['label'] )
+			: strcasecmp( remove_accents( $a['label'] ), remove_accents( $b['label'] ) )
+	);
+	return $layouts;
 }
 
 function rhm_landing_register_fields(): void {
@@ -348,7 +472,7 @@ function rhm_landing_register_fields(): void {
 						'label'        => __( 'Các section của trang', 'themeranghammatsgcantho' ),
 						'type'         => 'flexible_content',
 						'button_label' => __( 'Thêm section', 'themeranghammatsgcantho' ),
-						'layouts'      => $layouts,
+						'layouts'      => rhm_landing_sort_layouts( $layouts ),
 						'instructions' => __( 'Section hiện theo đúng thứ tự bên dưới (kéo để sắp xếp). Section đầu là "Banner đầu trang" thì trang dùng tiêu đề của banner làm H1. Chưa thêm section nào: trang hiện tiêu đề + nội dung trình soạn thảo. Hướng dẫn: docs/landing-pages.md của theme.', 'themeranghammatsgcantho' ),
 					),
 				),

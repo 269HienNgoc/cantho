@@ -52,10 +52,11 @@ function rhm_landing_layouts(): array {
 		'icon-list'    => $layout( __( 'Danh sách có icon + ảnh (trái / phải / trên / dưới)', 'themeranghammatsgcantho' ) ),
 		'photo-groups' => $layout( __( 'Nhóm ảnh 3 cột (tiêu đề + mô tả + hàng ảnh)', 'themeranghammatsgcantho' ), false, true ),
 		'tab-slider'   => $layout( __( 'Ảnh lớn + slider tab (ảnh tròn, tiêu đề, danh sách, nút Tư vấn)', 'themeranghammatsgcantho' ), false, true ),
-		'tab-slider'   => $layout( __( 'Ảnh lớn + slider tab (ảnh tròn, tiêu đề, danh sách, nút Tư vấn)', 'themeranghammatsgcantho' ), false, true ),
+		'price-table'  => $layout( __( 'Bảng giá (bảng nhiều cột, mobile dạng thẻ)', 'themeranghammatsgcantho' ) ),
 		'stats'        => $layout( __( 'Số liệu nổi bật', 'themeranghammatsgcantho' ) ),
 		'timeline'     => $layout( __( 'Chặng đường phát triển', 'themeranghammatsgcantho' ), false, true ),
 		'gallery'      => $layout( __( 'Thư viện ảnh (slider)', 'themeranghammatsgcantho' ) ),
+		'before-after' => $layout( __( 'Ảnh trước – sau khách hàng (slider)', 'themeranghammatsgcantho' ), false, true ),
 		'clinics'      => $layout( __( 'Hệ thống phòng khám (chi nhánh + ảnh theo nhóm)', 'themeranghammatsgcantho' ), false, true ),
 		'doctors'      => $layout( __( 'Đội ngũ bác sĩ (slider như trang chủ)', 'themeranghammatsgcantho' ), false, true ),
 		'form'         => $layout( __( 'Form đăng ký (Fluent Forms)', 'themeranghammatsgcantho' ), false, true ),
@@ -70,7 +71,7 @@ function rhm_landing_layouts(): array {
  * - slug:    định danh ngắn (key field group / field ACF), KHÔNG đổi sau khi đã có dữ liệu.
  * - label:   tên chủ đề trong tiêu đề field group.
  * - bundle:  file CSS trong dist/css/ (rhm_page_style_bundle()).
- * - layouts: các layout content được chọn, theo thứ tự hiện trong menu "Thêm section".
+ * - layouts: các layout content được chọn (menu "Thêm section" tự sắp theo nhãn A → Z: rhm_landing_sort_layouts(), fields.php).
  *
  * @return array<string, array{slug:string, label:string, bundle:string, layouts:string[]}>
  */
@@ -140,7 +141,7 @@ function rhm_landing_sections( int $post_id ): array {
 }
 
 /**
- * Section đầu là banner (có H1) → template không in khối tiêu đề trang, để trang chỉ có 1 <h1>.
+ * Section đầu (đang hiển thị) là banner (có H1) → rhm_landing_render() không in H1 ẩn, để trang chỉ có 1 <h1>.
  */
 function rhm_landing_has_hero( int $post_id ): bool {
 	return 'hero' === ( rhm_landing_sections( $post_id )[0]['layout'] ?? '' );
@@ -214,9 +215,12 @@ function rhm_landing_span_class( int $span ): string {
 function rhm_landing_render( int $post_id ): void {
 	$sections = rhm_landing_sections( $post_id );
 
-	// if ( ! rhm_landing_has_hero( $post_id ) ) {
-	// 	get_template_part( 'template-parts/components/page-title' );
-	// }
+	// Trang phải có đúng 1 <h1>. Section đầu là banner "hero" → H1 nằm trong banner. Còn lại → H1 = tiêu đề trang,
+	// ẩn khỏi giao diện (khối tiêu đề trang components/page-title đã bỏ theo yêu cầu 2026-11-26) nhưng vẫn có trong HTML
+	// cho bot / trình đọc màn hình (.screen-reader-text trong base.css: clip-path 1px, không phải display:none).
+	if ( ! rhm_landing_has_hero( $post_id ) ) {
+		echo '<h1 class="screen-reader-text">' . esc_html( rhm_get_page_title() ) . '</h1>';
+	}
 
 	if ( ! $sections ) {
 		// Giữ đúng giao diện trước khi có landing: nội dung editor (cột rộng) + kêu gọi đặt lịch.
@@ -251,18 +255,23 @@ function rhm_landing_render( int $post_id ): void {
 		}
 		$used[ $args['id'] ] = true;
 
-		$part = 'template-parts/landing/' . $section['layout'];
-		if ( empty( $layouts[ $section['layout'] ]['boxed'] ) ) {
+		$part  = 'template-parts/landing/' . $section['layout'];
+		$boxed = ! empty( $layouts[ $section['layout'] ]['boxed'] );
+		if ( $boxed ) {
+			$args['span'] = rhm_landing_span( $section['data'] );
+		}
+		// Nền tùy chọn (nhóm "Nền section") gắn vào thẻ gốc có id section → in qua buffer.
+		ob_start();
+		get_template_part( $part, null, $args );
+		$html = rhm_landing_apply_background( trim( (string) ob_get_clean() ), $args['id'], $section['data'] );
+
+		if ( ! $boxed ) {
 			$flush();
-			get_template_part( $part, null, $args );
+			echo $html; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- HTML của template-part, nền đã lọc.
 			continue;
 		}
 
 		// Ô: gom vào hàng đến khi đủ 10 phần; ô không vừa phần còn lại → sang hàng mới. Ô thiếu dữ liệu (không in gì) bị bỏ qua.
-		$args['span'] = rhm_landing_span( $section['data'] );
-		ob_start();
-		get_template_part( $part, null, $args );
-		$html = trim( (string) ob_get_clean() );
 		if ( '' === $html ) {
 			continue;
 		}
@@ -348,6 +357,95 @@ function rhm_landing_html( array $data, string $key ): string {
 }
 
 /**
+ * Nút "Xem thêm": đánh dấu phần nội dung sau $limit ký tự chữ (HTML đã qua rhm_landing_html()).
+ *
+ * Cắt ở khoảng trắng đầu tiên từ ký tự thứ $limit (không cắt giữa từ, kể cả giữa đoạn / trong <strong>, <a>, <li>):
+ * text node bị cắt → phần đầu + <span class="rhm-readmore-dots">…</span> + <span data-rhm-more>phần còn lại</span>;
+ * mọi nút anh em phía sau, ở mọi cấp tới gốc, gắn data-rhm-more (text node thì bọc span). CSS ẩn [data-rhm-more]
+ * khi khối .rhm-readmore chưa .is-open (page-about.css) → mở ra thì chữ nối liền đúng chỗ, nội dung đầy đủ vẫn trong HTML.
+ * '' = không cần rút gọn (tổng chữ ≤ $limit + 80: tránh nút chỉ mở ra vài từ).
+ */
+function rhm_landing_readmore_split( string $html, int $limit ): string {
+	$plain = trim( (string) preg_replace( '/\s+/u', ' ', html_entity_decode( wp_strip_all_tags( $html ), ENT_QUOTES | ENT_HTML5, 'UTF-8' ) ) );
+	if ( $limit < 1 || mb_strlen( $plain ) <= $limit + 80 || ! class_exists( 'DOMDocument' ) ) {
+		return '';
+	}
+
+	$doc      = new DOMDocument();
+	$previous = libxml_use_internal_errors( true );
+	// Tiền tố xml encoding: libxml đọc đúng UTF-8 (mặc định ISO-8859-1). NOIMPLIED: không tự thêm <html><body>.
+	$loaded = $doc->loadHTML( '<?xml encoding="utf-8"?><div>' . $html . '</div>', LIBXML_HTML_NOIMPLIED | LIBXML_HTML_NODEFDTD );
+	libxml_clear_errors();
+	libxml_use_internal_errors( $previous );
+	$root = $loaded ? $doc->getElementsByTagName( 'div' )->item( 0 ) : null;
+	if ( ! $root ) {
+		return '';
+	}
+
+	// Ẩn mọi nút anh em sau $from (element: thuộc tính; text khác rỗng: bọc span).
+	$hide = static function ( DOMNode $from ) use ( $doc ): void {
+		for ( $sibling = $from->nextSibling; $sibling; $sibling = $next ) {
+			$next = $sibling->nextSibling;
+			if ( $sibling instanceof DOMElement ) {
+				$sibling->setAttribute( 'data-rhm-more', '' );
+			} elseif ( $sibling instanceof DOMText && '' !== trim( $sibling->nodeValue ) ) {
+				$span = $doc->createElement( 'span' );
+				$span->setAttribute( 'data-rhm-more', '' );
+				$sibling->parentNode->replaceChild( $span, $sibling );
+				$span->appendChild( $sibling );
+			}
+		}
+	};
+
+	$count = 0;
+	foreach ( ( new DOMXPath( $doc ) )->query( './/text()', $root ) as $node ) {
+		$text = (string) $node->nodeValue;
+		if ( '' === trim( $text ) ) {
+			continue;
+		}
+		$len = mb_strlen( $text );
+		if ( $count + $len <= $limit ) {
+			$count += $len;
+			continue;
+		}
+
+		// Vị trí cắt: khoảng trắng đầu tiên từ ký tự thứ ($limit − đã đếm) của node; không có → cắt cuối node.
+		$need = $limit - $count;
+		$tail = mb_substr( $text, $need );
+		$cut  = preg_match( '/\s/u', $tail, $match, PREG_OFFSET_CAPTURE ) ? $need + mb_strlen( substr( $tail, 0, $match[0][1] ) ) : $len;
+		$rest = mb_substr( $text, $cut );
+
+		$parent          = $node->parentNode;
+		$next            = $node->nextSibling;
+		$node->nodeValue = mb_substr( $text, 0, $cut );
+		$dots            = $doc->createElement( 'span', '…' );
+		$dots->setAttribute( 'class', 'rhm-readmore-dots' );
+		$dots->setAttribute( 'aria-hidden', 'true' );
+		$parent->insertBefore( $dots, $next );
+		$last = $dots;
+		if ( '' !== $rest ) {
+			$last = $doc->createElement( 'span' );
+			$last->setAttribute( 'data-rhm-more', '' );
+			$last->appendChild( $doc->createTextNode( $rest ) );
+			$parent->insertBefore( $last, $next );
+		}
+
+		$hide( $last );
+		for ( $el = $parent; $el && ! $el->isSameNode( $root ); $el = $el->parentNode ) {
+			$hide( $el );
+		}
+
+		$out = '';
+		foreach ( $root->childNodes as $child ) {
+			$out .= $doc->saveHTML( $child );
+		}
+		return $out;
+	}
+
+	return '';
+}
+
+/**
  * Thẻ được giữ trong ô chữ có định dạng (rhm_landing_rich_field): đoạn, xuống dòng, đậm, nghiêng, gạch chân, màu/canh lề
  * (style — WP chỉ giữ thuộc tính CSS an toàn: color, text-align, text-decoration…), link, danh sách.
  * Không có heading/ảnh/iframe → dán nội dung từ nơi khác không phá cấu trúc H1/H2 của trang.
@@ -410,6 +508,87 @@ function rhm_landing_color( array $data, string $key ): string {
 	return (string) sanitize_hex_color( trim( (string) ( $data[ $key ] ?? '' ) ) );
 }
 
+/**
+ * Màu nền hợp lệ: hex (#rgb / #rrggbb) hoặc rgba() của ô màu ACF có độ trong suốt; '' nếu trống / không hợp lệ.
+ * Chỉ trả chuỗi dựng lại từ số → không chèn được CSS khác.
+ */
+function rhm_landing_bg_color( string $value ): string {
+	$value = trim( $value );
+	$hex   = (string) sanitize_hex_color( $value );
+	if ( '' !== $hex ) {
+		return $hex;
+	}
+	if ( preg_match( '/^rgba?\(\s*(\d{1,3})\s*,\s*(\d{1,3})\s*,\s*(\d{1,3})\s*(?:,\s*(\d*\.?\d+)\s*)?\)$/i', $value, $m ) ) {
+		[ $r, $g, $b ] = array_map( static fn( string $n ): int => min( 255, (int) $n ), array( $m[1], $m[2], $m[3] ) );
+		$a             = isset( $m[4] ) ? max( 0.0, min( 1.0, (float) $m[4] ) ) : 1.0;
+		return sprintf( 'rgba(%d, %d, %d, %s)', $r, $g, $b, rtrim( rtrim( number_format( $a, 3, '.', '' ), '0' ), '.' ) ?: '0' );
+	}
+	return '';
+}
+
+/**
+ * Nền tùy chọn (nhóm chọn nền của rhm_landing_background_fields(), field <name>_*; 'bg' = Nền section,
+ * 'head_bg' = nền hàng tiêu đề cột bảng giá): [ 'css' => giá trị thuộc tính background ('' = nền thiết kế),
+ * 'light' => bật "Chữ sáng" (<name>_light_text), 'dark' => bật "Chữ tối" (<name>_dark_text) ].
+ * Gradient thiếu màu 2 → màu đơn. Các màu luôn chia đều (không có vị trí từng màu).
+ */
+function rhm_landing_background( array $data, string $name = 'bg' ): array {
+	$type   = (string) ( $data[ $name . '_type' ] ?? '' );
+	$colors = array();
+	foreach ( array( 1, 2, 3 ) as $n ) {
+		$color = rhm_landing_bg_color( (string) ( $data[ $name . '_color_' . $n ] ?? '' ) );
+		if ( '' !== $color && ( 1 === $n || 'solid' !== $type ) ) {
+			$colors[] = $color;
+		}
+	}
+	if ( ! in_array( $type, array( 'solid', 'linear', 'radial' ), true ) || ! $colors ) {
+		return array( 'css' => '', 'light' => false, 'dark' => false );
+	}
+
+	if ( 'solid' === $type || 1 === count( $colors ) ) {
+		$css = $colors[0];
+	} elseif ( 'linear' === $type ) {
+		$angle = is_numeric( $data[ $name . '_angle' ] ?? '' ) ? max( 0, min( 360, (int) $data[ $name . '_angle' ] ) ) : 180;
+		$css   = 'linear-gradient(' . $angle . 'deg, ' . implode( ', ', $colors ) . ')';
+	} else {
+		$shape = 'circle' === ( $data[ $name . '_shape' ] ?? '' ) ? 'circle' : 'ellipse';
+		$x     = is_numeric( $data[ $name . '_pos_x' ] ?? '' ) ? max( 0, min( 100, (int) $data[ $name . '_pos_x' ] ) ) : 50;
+		$y     = is_numeric( $data[ $name . '_pos_y' ] ?? '' ) ? max( 0, min( 100, (int) $data[ $name . '_pos_y' ] ) ) : 50;
+		$css   = 'radial-gradient(' . $shape . ' at ' . $x . '% ' . $y . '%, ' . implode( ', ', $colors ) . ')';
+	}
+	return array(
+		'css'   => $css,
+		'light' => ! empty( $data[ $name . '_light_text' ] ),
+		'dark'  => ! empty( $data[ $name . '_dark_text' ] ),
+	);
+}
+
+/**
+ * Gắn nền tùy chọn vào thẻ gốc của section (thẻ <section>/<div> đầu tiên có id = $id) trong HTML của template-part:
+ * style="background: …" (đứng trước style sẵn có) + data-rhm-bg="custom" | "dark" (Chữ sáng, CSS ở page-about.css).
+ * Không cần sửa template: mọi layout in id section trên thẻ gốc. Không tìm thấy thẻ → giữ nguyên HTML.
+ */
+function rhm_landing_apply_background( string $html, string $id, array $data ): string {
+	$bg = rhm_landing_background( $data );
+	if ( '' === $bg['css'] || '' === $html ) {
+		return $html;
+	}
+	$pattern = '/<(?:section|div)\b[^>]*?\sid="' . preg_quote( esc_attr( $id ), '/' ) . '"[^>]*>/';
+	return (string) preg_replace_callback(
+		$pattern,
+		static function ( array $m ) use ( $bg ): string {
+			$tag  = $m[0];
+			$rule = 'background: ' . $bg['css'] . ';';
+			$tag  = str_contains( $tag, ' style="' )
+				? str_replace( ' style="', ' style="' . esc_attr( $rule ) . ' ', $tag )
+				: substr( $tag, 0, -1 ) . ' style="' . esc_attr( $rule ) . '">';
+			return substr( $tag, 0, -1 ) . ' data-rhm-bg="' . ( $bg['light'] ? 'dark' : 'custom' ) . '">';
+		},
+		$html,
+		1
+	);
+}
+
 /** Thuộc tính style màu chữ cho tiêu đề (' style="color: #…"'), '' nếu không có màu. */
 function rhm_landing_color_attr( string $color ): string {
 	$color = (string) sanitize_hex_color( $color );
@@ -428,6 +607,34 @@ function rhm_landing_enqueue_module( string $name ): void {
 	if ( file_exists( RHM_THEME_DIR . '/' . $relative ) ) {
 		wp_enqueue_script_module( 'rhm-' . $name, RHM_THEME_URI . '/' . $relative, array(), rhm_asset_version( $relative ) );
 	}
+}
+
+/**
+ * Nút ‹ › của slider native (_tiles.js, nạp qua rhm_landing_enqueue_module( 'carousel' )): khối [data-rhm-tiles-controls]
+ * + 2 nút tròn 44px trỏ track $track_id. Đặt NGAY SAU track, trong khối cha `relative` có [data-rhm-tiles].
+ * Giữ chỗ bằng `invisible` (_tiles.js bỏ khi track tràn) → không xô bố cục.
+ * $edge = true: ≥ 1024px nút ở 2 mép slider, giữa chiều cao, đè nửa lên mép thẻ (lớp phủ pointer-events-none, nút -auto);
+ *   < 1024px dưới slider (chưa có khoảng chừa cột nút liên hệ nhanh → nút mép trái sẽ lòi khỏi lề 16px).
+ * $edge = false: luôn dưới slider — dùng khi section ĐỨNG ĐẦU trang (tràn màn hình: mép phải bị cột nút liên hệ nhanh che,
+ *   mép trái lòi ra ngoài màn hình). Gọi: rhm_landing_tiles_nav( $track, empty( $args['is_first'] ), …).
+ * Dùng ở: before-after, services (chế độ slider), media-slider (chế độ slider).
+ */
+function rhm_landing_tiles_nav( string $track_id, bool $edge, string $prev_label, string $next_label ): void {
+	$controls = $edge
+		? 'invisible mt-4 flex items-center justify-center gap-3 lg:pointer-events-none lg:absolute lg:inset-x-0 lg:top-1/2 lg:mt-0 lg:-translate-y-1/2 lg:justify-between'
+		: 'invisible mt-4 flex items-center justify-center gap-3';
+	$button   = 'flex size-11 cursor-pointer items-center justify-center rounded-full border border-line bg-white text-primary shadow-[0_4px_14px_rgb(16_42_67/0.1)] transition-colors hover:border-primary hover:bg-primary hover:text-white disabled:cursor-default disabled:opacity-40 disabled:hover:border-line disabled:hover:bg-white disabled:hover:text-primary lg:pointer-events-auto';
+	printf(
+		'<div class="%1$s" data-rhm-tiles-controls><button class="%2$s" type="button" aria-label="%3$s" aria-controls="%4$s" data-rhm-tiles-prev disabled>%5$s</button><button class="%6$s" type="button" aria-label="%7$s" aria-controls="%4$s" data-rhm-tiles-next disabled>%8$s</button></div>',
+		esc_attr( $controls ),
+		esc_attr( $button . ( $edge ? ' lg:-translate-x-1/2' : '' ) ),
+		esc_attr( $prev_label ),
+		esc_attr( $track_id ),
+		rhm_get_icon( 'arrow-right', 'size-5 rotate-180' ), // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- static SVG.
+		esc_attr( $button . ( $edge ? ' lg:translate-x-1/2' : '' ) ),
+		esc_attr( $next_label ),
+		rhm_get_icon( 'arrow-right', 'size-5' ) // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- static SVG.
+	);
 }
 
 /**
