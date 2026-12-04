@@ -126,8 +126,28 @@
 	 * Desktop (≥ 1024px): cấp 2 dropdown dưới mục cha, cấp 3 bay sang phải; mở khi hover/focus
 	 * hoặc khi bấm nút mũi tên (cảm ứng, bàn phím).
 	 * ===================================================================== */
+	/* Desktop: menu canh giữa, khoảng cách giữa các mục tối đa 16px (chép từ theme Biên Hòa 2026-12-04; trước đó
+	 * justify-between + flex-wrap → thiếu chỗ thì menu rớt 2 hàng). Khoảng cách co theo màn hình để menu vẫn vừa 1 hàng:
+	 * mục cấp 1 ≥ 4 từ chia 2 dòng (.menu-text--2l, inc/menus.php).
+	 * flex-nowrap: thiếu chỗ thì các mục CO lại; mục thường nowrap không co được → chỉ mục ≥ 4 từ co, chữ xuống dòng giữa
+	 * 2 nửa; đủ chỗ → giữ 1 dòng. Khi bị co, ô mục có thể rộng hơn chữ → mũi tên cách chữ (chấp nhận).
+	 * gap = (bề ngang menu − tổng các mục) / 9 khoảng; bề ngang menu ≈ 100vw − 32px lề − ~15px thanh cuộn, chừa 9px.
+	 * → lg: (100vw − 1020px) / 9 (≈ 0 ở 1024, 16px từ 1164); xl: (100vw − 1205px) / 9 (≈ 8px ở 1280, 16px từ 1349).
+	 * 2 số 1020 / 1205 đo trên menu Biên Hòa (10 mục, mọi mục có mũi tên); thêm mục / đổi tên dài hơn → đo lại. */
 	.main-nav {
-		@apply flex flex-col lg:flex-row lg:flex-wrap lg:items-center lg:justify-between lg:gap-x-1 xl:gap-x-3;
+		@apply flex flex-col lg:flex-row lg:flex-nowrap lg:items-stretch lg:justify-center;
+	}
+
+	@media (width >= 64rem) {
+		.main-nav {
+			column-gap: clamp(0px, calc((100vw - 1020px) / 9), 16px);
+		}
+	}
+
+	@media (width >= 80rem) {
+		.main-nav {
+			column-gap: clamp(0px, calc((100vw - 1205px) / 9), 16px);
+		}
 	}
 
 	.main-nav li {
@@ -145,6 +165,15 @@
 	.main-nav .current-menu-item > a,
 	.main-nav .current-menu-ancestor > a {
 		@apply text-primary;
+	}
+
+	/* Chữ dài (≥ 4 từ, 2 nửa): desktop CHỈ xuống dòng giữa 2 nửa khi thiếu chỗ (xem .main-nav); mobile 1 dòng. */
+	.main-nav .menu-text--2l {
+		@apply lg:text-left;
+	}
+
+	.main-nav .menu-text--2l > span {
+		@apply lg:whitespace-nowrap;
 	}
 
 	.main-nav .menu-icon {
@@ -179,8 +208,9 @@
 	}
 
 	/* Menu con: ẩn mặc định. */
+	/* Desktop: rộng theo chữ dài nhất, 240–320px ("Review khách hàng trồng răng Implant" = 289px vừa 1 dòng; dài hơn 320px thì xuống dòng). */
 	.main-nav .sub-menu {
-		@apply mb-2 ml-2 hidden basis-full border-l-2 border-line pl-3 lg:absolute lg:top-full lg:-left-4 lg:z-10 lg:mb-0 lg:ml-0 lg:min-w-60 lg:border-t-[3px] lg:border-l-0 lg:border-green lg:bg-white lg:py-2 lg:pl-0 lg:shadow-card;
+		@apply mb-2 ml-2 hidden basis-full border-l-2 border-line pl-3 lg:absolute lg:top-full lg:-left-4 lg:z-10 lg:mb-0 lg:ml-0 lg:w-max lg:min-w-60 lg:max-w-80 lg:border-t-[3px] lg:border-l-0 lg:border-green lg:bg-white lg:py-2 lg:pl-0 lg:shadow-card;
 	}
 
 	.main-nav li.is-open > .sub-menu {
@@ -278,6 +308,50 @@
 			display: none;
 		}
 
+		/* Mục cấp 1 canh lên TRÊN: chữ mục 1 dòng thẳng dòng đầu của mục 2 dòng; icon + mũi tên canh giữa DÒNG ĐẦU.
+		 * --nav-lh = chiều cao 1 dòng chữ menu (chung mọi mục); margin-top = (dòng − cỡ icon) / 2.
+		 * Đổi cỡ chữ / icon / đệm link menu thì sửa --nav-lh, --nav-pad và các cỡ trong calc. */
+		.main-nav {
+			--nav-lh: 14px; /* chữ 12px */
+			--nav-icon: 14px;
+			--nav-home: 20px;
+			--nav-pad: 17px; /* lg:py-[17px] của .main-nav a */
+		}
+
+		/* ul items-stretch: mọi li cao hết hàng → dropdown (top-full) luôn bắt đầu ở đáy hàng menu; nội dung li canh trên. */
+		.main-nav > li {
+			flex-wrap: nowrap; /* mục bị co: ô mũi tên không rớt xuống dưới chữ (menu con desktop là absolute) */
+			align-content: flex-start;
+			align-items: flex-start;
+		}
+
+		/* Chỉ cho ngắt ở khoảng trắng giữa 2 nửa (a có whitespace-nowrap). */
+		.main-nav .menu-text--2l {
+			white-space: normal;
+		}
+
+		.main-nav > li > a {
+			align-items: flex-start;
+		}
+
+		.main-nav > li > a,
+		.main-nav > li > a .menu-text--2l > span {
+			line-height: var(--nav-lh);
+		}
+
+		.main-nav > li > a > .menu-icon {
+			margin-top: calc((var(--nav-lh) - var(--nav-icon)) / 2);
+		}
+
+		.main-nav > li.menu-item-home > a > .menu-icon {
+			margin-top: calc((var(--nav-lh) - var(--nav-home)) / 2);
+		}
+
+		/* Ô mũi tên 24px nằm ngoài <a>: cộng đệm trên của link. */
+		.main-nav > li > .submenu-toggle {
+			margin-top: calc(var(--nav-pad) + (var(--nav-lh) - 24px) / 2);
+		}
+
 		.main-nav li:hover > .sub-menu,
 		.main-nav li:focus-within > .sub-menu {
 			@apply block;
@@ -309,6 +383,14 @@
 	}
 
 	/* Người dùng bật "giảm chuyển động": tắt hoạt ảnh ngăn kéo / mục menu. */
+	@media (width >= 80rem) {
+		.main-nav {
+			--nav-lh: 17px; /* chữ 14px */
+			--nav-icon: 20px;
+			--nav-home: 30px;
+		}
+	}
+
 	@media (prefers-reduced-motion: reduce) {
 		.site-nav,
 		.nav-backdrop,
